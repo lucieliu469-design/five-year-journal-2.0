@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-font="medium">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Five Years Journal - A completely offline personal journaling web application">
+  <title>Five Years Journal</title>
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📔</text></svg>">
+
+  <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+  <script>
+    if (typeof dayjs === 'undefined') {
+      window.dayjs = function(date) {
+        var d = date ? new Date(date) : new Date();
+        return {
+          year: function() { return d.getFullYear(); },
+          month: function() { return d.getMonth(); },
+          date: function() { return d.getDate(); },
+          day: function() { return d.getDay(); },
+          format: function(fmt) {
+            var map = {
+              'YYYY': d.getFullYear(), 'MM': String(d.getMonth()+1).padStart(2,'0'),
+              'DD': String(d.getDate()).padStart(2,'0'), 'HH': String(d.getHours()).padStart(2,'0'),
+              'mm': String(d.getMinutes()).padStart(2,'0'), 'MMMM': ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getMonth()],
+              'MMM': ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()],
+              'dddd': ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()],
+              'D': d.getDate(), 'YYYY-MM-DD': d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+            };
+            return fmt.replace(/YYYY|MM|DD|HH|mm|MMMM|MMM|dddd|D/g, function(m) { return map[m] !== undefined ? map[m] : m; });
+          }
+        };
+      };
+    }
+  </script>
+
+  <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+  <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="loading-screen">
+    <div class="loader-wrapper">
+      <div class="loader-icon">📔</div>
+      <div class="loader-text">Loading your journal...</div>
+    </div>
+  </div>
+
+  <div id="app-container">
+
+    <nav id="sidebar">
+      <div class="sidebar-brand">
+        <a href="#" id="brand-link">
+          <h1>📔 5YR Journal</h1>
+          <div class="brand-sub">Five Years · 2026–2030</div>
+        </a>
+      </div>
+      <div class="sidebar-nav">
+        <a href="#" class="nav-link active" data-view="dashboard">
+          <span class="nav-icon">🏠</span>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-link" data-view="year">
+          <span class="nav-icon">📅</span>
+          <span>Year Calendar</span>
+        </a>
+        <a href="#" class="nav-link" data-view="proust">
+          <span class="nav-icon">📋</span>
+          <span>Proust Q&A</span>
+        </a>
+        <a href="#" class="nav-link" data-view="search">
+          <span class="nav-icon">🔎</span>
+          <span>Search</span>
+        </a>
+        <a href="#" class="nav-link" data-view="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Settings</span>
+        </a>
+      </div>
+      <div class="sidebar-footer">
+        Offline · Local Storage
+      </div>
+    </nav>
+
+    <main id="main-content">
+
+      <div id="dashboard-view" class="view active"></div>
+
+      <div id="year-view" class="view"></div>
+
+      <div id="month-view" class="view content-view"></div>
+
+      <div id="comparison-view" class="view content-view"></div>
+
+      <div id="proust-view" class="view"></div>
+
+      <div id="search-view" class="view"></div>
+
+      <div id="settings-view" class="view"></div>
+
+    </main>
+  </div>
+
+  <!-- Diary Editor Modal -->
+  <div id="diary-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>📝 Diary Entry <span id="diary-meta-id" style="font-size:12px;color:var(--text-muted)"></span></h3>
+        <div class="modal-header-actions">
+          <button class="btn btn-sm btn-danger" id="btn-delete-diary" title="Delete Entry">🗑️</button>
+          <button class="btn-icon" id="btn-close-modal" title="Close">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="diary-meta" id="diary-meta-info"></div>
+        <div class="diary-fields">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="diary-date" onchange="UI.onEditorDateChange()">
+          </div>
+          <div class="form-group">
+            <label>Weather</label>
+            <div class="radio-group" id="diary-weather-group" onchange="UI.markDirty()">
+              <label class="radio-option"><input type="radio" name="diary-weather" value="☀️ Sunny"><span title="Sunny">☀️</span></label>
+              <label class="radio-option"><input type="radio" name="diary-weather" value="⛅ Partly Cloudy"><span title="Partly Cloudy">⛅</span></label>
+              <label class="radio-option"><input type="radio" name="diary-weather" value="☁️ Cloudy"><span title="Cloudy">☁️</span></label>
+              <label class="radio-option"><input type="radio" name="diary-weather" value="🌧️ Rainy"><span title="Rainy">🌧️</span></label>
+              <label class="radio-option"><input type="radio" name="diary-weather" value="⛈️ Stormy"><span title="Stormy">⛈️</span></label>
+              <label class="radio-option"><input type="radio" name="diary-weather" value="❄️ Snowy"><span title="Snowy">❄️</span></label>
+              <label class="radio-option"><input type="radio" name="diary-weather" value="🌫️ Foggy"><span title="Foggy">🌫️</span></label>
+              <label class="radio-option"><input type="radio" name="diary-weather" value="🌈 Rainbow"><span title="Rainbow">🌈</span></label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Mood</label>
+            <div class="radio-group" id="diary-mood-group" onchange="UI.markDirty()">
+              <label class="radio-option"><input type="radio" name="diary-mood" value="😊 Happy"><span title="Happy">😊</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="😌 Calm"><span title="Calm">😌</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="😢 Sad"><span title="Sad">😢</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="😤 Angry"><span title="Angry">😤</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="🤔 Thoughtful"><span title="Thoughtful">🤔</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="😴 Tired"><span title="Tired">😴</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="🥳 Excited"><span title="Excited">🥳</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="😐 Neutral"><span title="Neutral">😐</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="😰 Anxious"><span title="Anxious">😰</span></label>
+              <label class="radio-option"><input type="radio" name="diary-mood" value="🥰 Loved"><span title="Loved">🥰</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Title</label>
+            <input type="text" id="diary-title" placeholder="Give your entry a title..." oninput="UI.markDirty()">
+        </div>
+        <div class="editor-wrapper">
+          <div id="quill-editor"></div>
+        </div>
+        <div class="attachments-section">
+          <h4>📎 Attachments</h4>
+          <div id="attachment-list">
+            <p class="empty-text">No attachments</p>
+          </div>
+          <button class="btn btn-outline btn-sm" id="btn-add-attachment" style="margin-top:8px">
+            ➕ Add Files
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btn-close-modal-footer">Cancel</button>
+        <button class="btn btn-primary" id="btn-save-diary">💾 Save Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unsaved Changes Confirmation Dialog -->
+  <div id="unsaved-dialog" class="modal-overlay">
+    <div class="confirm-dialog">
+      <div class="confirm-icon">⚠️</div>
+      <h3>Unsaved Changes</h3>
+      <p>You have unsaved changes. What would you like to do?</p>
+      <div class="confirm-actions">
+        <button class="btn btn-outline" id="btn-discard-exit">Exit Without Saving</button>
+        <button class="btn btn-outline" id="btn-cancel-exit">Cancel</button>
+        <button class="btn btn-primary" id="btn-save-exit">💾 Save & Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="db.js"></script>
+  <script src="components.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
